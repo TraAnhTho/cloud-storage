@@ -1,0 +1,15 @@
+# Node & React
+node_modules/
+dist/
+.env
+
+# Java & Spring Boot
+target/
+*.jar
+*.war
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+.mvn/
