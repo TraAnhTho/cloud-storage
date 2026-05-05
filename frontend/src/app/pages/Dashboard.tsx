@@ -14,6 +14,11 @@ import PreviewModal from '../components/files/PreviewModal';
 import ShareDialog from '../components/files/ShareDialog';
 import CreateFolderDialog from '../components/files/CreateFolderDialog';
 import RenameDialog from '../components/files/RenameDialog';
+import QuickAccess from '../components/files/QuickAccess';
+import CategoryFilesDialog from '../components/files/CategoryFilesDialog';
+import HeroBanner from '../components/layout/HeroBanner';
+
+type CategoryKey = 'images' | 'videos' | 'audio' | 'documents';
 
 export default function Dashboard() {
   const dispatch = useDispatch<AppDispatch>();
@@ -25,6 +30,7 @@ export default function Dashboard() {
   const [showCreateFolder, setShowCreateFolder] = useState(false);
   const [renameTarget, setRenameTarget] = useState<FileItem | null>(null);
   const [folderStack, setFolderStack] = useState<{ id?: string; name: string }[]>([{ name: 'Drive của tôi' }]);
+  const [categoryOpen, setCategoryOpen] = useState<CategoryKey | null>(null);
 
   const currentFolderId = folderStack.length > 1 ? folderStack[folderStack.length - 1].id : undefined;
 
@@ -83,6 +89,22 @@ export default function Dashboard() {
   return (
     <UploadZone onUpload={handleUpload}>
       <div className="flex-1 p-6 overflow-auto" style={{ background: 'linear-gradient(135deg, #faf6f2 0%, #f0e8f4 50%, #e8eef6 100%)' }}>
+        {/* Hero banner — only on root folder */}
+        {folderStack.length === 1 && (
+          <HeroBanner
+            userName={user?.name}
+            onUpload={() => document.getElementById('file-upload-input')?.click()}
+          />
+        )}
+
+        {/* Quick access categories — only on root folder */}
+        {folderStack.length === 1 && files.length > 0 && (
+          <QuickAccess
+            files={files}
+            onCategoryClick={(key) => setCategoryOpen(key as CategoryKey)}
+          />
+        )}
+
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
@@ -134,7 +156,7 @@ export default function Dashboard() {
             <button
               onClick={() => document.getElementById('file-upload-input')?.click()}
               className="flex items-center px-3 py-2 text-white rounded-lg hover:opacity-90 transition-all shadow-sm text-sm"
-              style={{ background: 'linear-gradient(135deg, #6E88B0, #8da3c4)' }}
+              style={{ background: 'linear-gradient(135deg, #a8c9e8 0%, #c9a9d9 45%, #f2c5c5 75%, #a8d4e8 100%)' }}
             >
               <Upload className="w-4 h-4 mr-1.5" />
               Tải tệp lên
@@ -163,6 +185,16 @@ export default function Dashboard() {
       {shareFile && <ShareDialog file={shareFile} onClose={() => setShareFile(null)} />}
       {showCreateFolder && <CreateFolderDialog onClose={() => setShowCreateFolder(false)} onCreate={handleCreateFolder} />}
       {renameTarget && <RenameDialog file={renameTarget} onClose={() => setRenameTarget(null)} onRename={handleRename} />}
+      {categoryOpen && (
+        <CategoryFilesDialog
+          category={categoryOpen}
+          files={files}
+          onClose={() => setCategoryOpen(null)}
+          onPreview={(f) => { setCategoryOpen(null); setPreviewFile(f); }}
+          onShare={(f) => { setCategoryOpen(null); setShareFile(f); }}
+          onDownload={(f) => toast.info(`Tải xuống "${f.name}" (demo)`)}
+        />
+      )}
     </UploadZone>
   );
 }

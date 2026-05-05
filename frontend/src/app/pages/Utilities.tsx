@@ -1,18 +1,77 @@
 import React, { useState, useRef } from 'react';
-import { Wrench, Archive, ImageOff, Upload, CheckCircle, X, FileArchive, Loader2 } from 'lucide-react';
+import { Wrench, Archive, ImageOff, Upload, CheckCircle, X, FileArchive, Loader2, Sparkles, Zap, Shield } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function Utilities() {
   return (
     <div className="flex-1 p-6 overflow-auto" style={{ background: 'linear-gradient(135deg, #faf6f2 0%, #f0e8f4 50%, #e8eef6 100%)' }}>
-      <div className="mb-8">
-        <h1 className="text-2xl text-[#2d2a35] flex items-center gap-2">
-          <Wrench size={24} className="text-[#6E88B0]" />
-          Tiện ích
-        </h1>
-        <p className="text-sm text-[#717182] mt-1">
-          Các công cụ hữu ích cho tệp tin của bạn
-        </p>
+      {/* Eye-catching hero banner */}
+      <div
+        className="relative overflow-hidden rounded-3xl p-6 sm:p-8 mb-8 shadow-lg"
+        style={{
+          background:
+            'linear-gradient(120deg, #a8c9e8 0%, #c9a9d9 40%, #f2c5c5 70%, #f2e0d0 100%)',
+        }}
+      >
+        <div
+          className="absolute -top-20 -right-10 w-72 h-72 rounded-full blur-3xl opacity-50"
+          style={{ background: 'radial-gradient(circle, #ffffff 0%, transparent 70%)' }}
+        />
+        <div
+          className="absolute -bottom-16 -left-16 w-64 h-64 rounded-full blur-3xl opacity-40"
+          style={{ background: 'radial-gradient(circle, #6E88B0 0%, transparent 70%)' }}
+        />
+
+        <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div className="flex-1 min-w-0">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/60 backdrop-blur-sm text-[#2d2a35] text-xs mb-3">
+              <Sparkles size={12} className="text-[#6E88B0]" />
+              <span>Bộ công cụ AI mạnh mẽ</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl text-[#2d2a35] tracking-tight leading-tight flex items-center gap-2">
+              <Wrench size={28} className="text-[#2d2a35]" />
+              Tiện ích
+            </h1>
+            <p className="text-sm text-[#2d2a35]/80 mt-2 max-w-lg">
+              Xử lý tệp nhanh chóng — nén nhiều tệp thành .zip, xoá logo/watermark khỏi ảnh chỉ trong vài giây.
+            </p>
+
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/60 backdrop-blur-sm text-xs text-[#2d2a35]">
+                <Zap size={12} className="text-amber-500" /> Xử lý nhanh
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/60 backdrop-blur-sm text-xs text-[#2d2a35]">
+                <Shield size={12} className="text-emerald-600" /> Bảo mật riêng tư
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/60 backdrop-blur-sm text-xs text-[#2d2a35]">
+                <Sparkles size={12} className="text-[#6E88B0]" /> Miễn phí
+              </span>
+            </div>
+          </div>
+
+          <div className="hidden sm:flex shrink-0 items-center justify-center">
+            <div className="relative">
+              <div
+                className="w-28 h-28 rounded-3xl flex items-center justify-center shadow-xl rotate-6"
+                style={{ background: 'linear-gradient(135deg, #ffffff 0%, #f2e0d0 100%)' }}
+              >
+                <FileArchive size={44} className="text-[#6E88B0]" strokeWidth={1.5} />
+              </div>
+              <div
+                className="absolute -bottom-3 -left-5 w-16 h-16 rounded-2xl shadow-lg -rotate-12 flex items-center justify-center"
+                style={{ background: 'linear-gradient(135deg, #b06eaf, #c98dc5)' }}
+              >
+                <ImageOff size={22} className="text-white" />
+              </div>
+              <div
+                className="absolute -top-4 -left-3 w-10 h-10 rounded-xl shadow-md rotate-12 flex items-center justify-center"
+                style={{ background: 'linear-gradient(135deg, #ff9a8b, #ff6a88)' }}
+              >
+                <Sparkles size={16} className="text-white" />
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-4xl">
@@ -118,7 +177,7 @@ function CompressCard() {
                 onClick={handleCompress}
                 disabled={isCompressing || files.length === 0}
                 className="w-full py-2.5 rounded-xl text-white text-sm transition-all disabled:opacity-50"
-                style={{ background: 'linear-gradient(135deg, #6E88B0, #8da3c4)' }}
+                style={{ background: 'linear-gradient(135deg, #a8c9e8 0%, #c9a9d9 45%, #f2c5c5 75%, #a8d4e8 100%)' }}
               >
                 {isCompressing ? (
                   <span className="flex items-center justify-center gap-2"><Loader2 size={16} className="animate-spin" /> Đang nén...</span>
@@ -229,7 +288,7 @@ function RemoveLogoCard() {
                 onClick={handleRemove}
                 disabled={isProcessing}
                 className="w-full py-2.5 rounded-xl text-white text-sm transition-all disabled:opacity-50"
-                style={{ background: 'linear-gradient(135deg, #6E88B0, #8da3c4)' }}
+                style={{ background: 'linear-gradient(135deg, #a8c9e8 0%, #c9a9d9 45%, #f2c5c5 75%, #a8d4e8 100%)' }}
               >
                 {isProcessing ? (
                   <span className="flex items-center justify-center gap-2"><Loader2 size={16} className="animate-spin" /> Đang xử lý...</span>

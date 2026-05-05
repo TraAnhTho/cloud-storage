@@ -3,7 +3,7 @@ import { Outlet, Navigate, useNavigate, useLocation } from 'react-router';
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState } from '../../store/store';
 import { logout } from '../../store/authSlice';
-import { Cloud, HardDrive, Clock, Wrench, Trash2, LogOut, Search, Plus, Upload, FolderPlus, UserCog, Settings } from 'lucide-react';
+import { Cloud, HardDrive, Clock, Wrench, Trash2, LogOut, Search, Plus, Upload, FolderPlus, UserCog, Settings, Sparkles, Star, Heart } from 'lucide-react';
 
 export default function AppLayout() {
   const { isAuthenticated, user } = useSelector((state: RootState) => state.auth);
@@ -24,6 +24,8 @@ export default function AppLayout() {
   const navItems = [
     { icon: <HardDrive size={20} />, label: 'Drive của tôi', path: '/' },
     { icon: <Clock size={20} />, label: 'Gần đây', path: '/recent' },
+    { icon: <Star size={20} />, label: 'Quan trọng', path: '/starred' },
+    { icon: <Heart size={20} />, label: 'Yêu thích', path: '/favorites' },
     { icon: <Wrench size={20} />, label: 'Tiện ích', path: '/utilities' },
     { icon: <Trash2 size={20} />, label: 'Thùng rác', path: '/trash' },
   ];
@@ -33,10 +35,18 @@ export default function AppLayout() {
       {/* Sidebar */}
       <aside className="w-64 bg-white/60 backdrop-blur-md border-r border-[#6E88B0]/10 flex flex-col shrink-0">
         <div className="h-16 flex items-center px-6 border-b border-[#6E88B0]/10">
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center mr-2" style={{ background: 'linear-gradient(135deg, #f2e0d0, #6E88B0)' }}>
-            <Cloud className="w-5 h-5 text-white" />
+          <div
+            className="w-9 h-9 rounded-xl flex items-center justify-center mr-2.5 shadow-md"
+            style={{ background: 'linear-gradient(135deg, #a8c9e8 0%, #c9a9d9 45%, #f2c5c5 75%, #a8d4e8 100%)' }}
+          >
+            <Cloud className="w-5 h-5 text-white" strokeWidth={2.2} />
           </div>
-          <span className="text-xl text-[#2d2a35] tracking-tight">CloudDrive</span>
+          <div className="leading-tight">
+            <div className="text-[#2d2a35] tracking-tight" style={{ fontFamily: 'ui-serif, Georgia, serif', letterSpacing: '-0.02em' }}>
+              <span className="text-xl">Clouddy</span>
+            </div>
+            <div className="text-[10px] text-[#717182] tracking-widest uppercase -mt-0.5">Cloud Storage</div>
+          </div>
         </div>
 
         <div className="p-4">
@@ -44,7 +54,7 @@ export default function AppLayout() {
             <button
               onClick={() => setShowNewMenu(!showNewMenu)}
               className="w-full text-white rounded-xl p-3 flex items-center justify-center shadow-md hover:shadow-lg transition-all"
-              style={{ background: 'linear-gradient(135deg, #6E88B0, #8da3c4)' }}
+              style={{ background: 'linear-gradient(135deg, #a8c9e8 0%, #c9a9d9 45%, #f2c5c5 75%, #a8d4e8 100%)' }}
             >
               <Plus size={18} className="mr-2" />
               <span className="text-sm">Mới</span>
@@ -85,7 +95,7 @@ export default function AppLayout() {
                       ? 'text-white shadow-md'
                       : 'text-[#2d2a35] hover:bg-[#f2e0d0]/40'
                   }`}
-                  style={active ? { background: 'linear-gradient(135deg, #6E88B0, #8da3c4)' } : undefined}
+                  style={active ? { background: 'linear-gradient(135deg, #a8c9e8 0%, #c9a9d9 45%, #f2c5c5 75%, #a8d4e8 100%)' } : undefined}
                 >
                   <span className={`mr-3 ${active ? 'text-white' : 'text-[#6E88B0]'}`}>{item.icon}</span>
                   {item.label}

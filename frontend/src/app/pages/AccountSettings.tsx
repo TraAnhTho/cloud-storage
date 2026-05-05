@@ -110,7 +110,7 @@ export default function AccountSettings() {
                 type="submit"
                 disabled={isSaving}
                 className="px-5 py-2.5 rounded-xl text-white text-sm transition-all disabled:opacity-50 flex items-center gap-2"
-                style={{ background: 'linear-gradient(135deg, #6E88B0, #8da3c4)' }}
+                style={{ background: 'linear-gradient(135deg, #a8c9e8 0%, #c9a9d9 45%, #f2c5c5 75%, #a8d4e8 100%)' }}
               >
                 <Save size={16} /> {isSaving ? 'Đang lưu...' : 'Lưu thay đổi'}
               </button>
@@ -160,7 +160,7 @@ export default function AccountSettings() {
                 type="submit"
                 disabled={isSaving || !currentPassword || !newPassword || !confirmPassword}
                 className="px-5 py-2.5 rounded-xl text-white text-sm transition-all disabled:opacity-50 flex items-center gap-2"
-                style={{ background: 'linear-gradient(135deg, #6E88B0, #8da3c4)' }}
+                style={{ background: 'linear-gradient(135deg, #a8c9e8 0%, #c9a9d9 45%, #f2c5c5 75%, #a8d4e8 100%)' }}
               >
                 <Lock size={16} /> {isSaving ? 'Đang đổi...' : 'Đổi mật khẩu'}
               </button>

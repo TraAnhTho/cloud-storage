@@ -1,8 +1,12 @@
 import React, { useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
 import { Clock, Users, Folder, ExternalLink } from 'lucide-react';
 import { FileItem } from '../api/fileService';
 import { formatFileSize, formatDate } from '../utils/fileUtils';
 import FileIcon from '../components/files/FileIcon';
+import LatestFiles from '../components/files/LatestFiles';
+import PreviewModal from '../components/files/PreviewModal';
+import { RootState } from '../store/store';
 import { toast } from 'sonner';
 
 // Mock shared-by-friends data
@@ -77,6 +81,8 @@ const mockSharedWithMe: (FileItem & { sharedBy: { name: string; email: string; a
 export default function Recent() {
   const [items, setItems] = useState(mockSharedWithMe);
   const [isLoading, setIsLoading] = useState(true);
+  const [previewFile, setPreviewFile] = useState<FileItem | null>(null);
+  const myFiles = useSelector((state: RootState) => state.files.files);
 
   useEffect(() => {
     const timer = setTimeout(() => setIsLoading(false), 400);
@@ -91,8 +97,20 @@ export default function Recent() {
           Gần đây
         </h1>
         <p className="text-sm text-[#717182] mt-1">
-          Các thư mục được bạn bè chia sẻ với bạn
+          Các tệp mới nhất của bạn và thư mục được bạn bè chia sẻ
         </p>
+      </div>
+
+      {/* Latest files section (merged from Dashboard) */}
+      {myFiles.length > 0 && (
+        <LatestFiles files={myFiles} onOpen={(f) => setPreviewFile(f)} />
+      )}
+
+      <div className="flex items-center justify-between mb-3 mt-2">
+        <h3 className="text-sm text-[#2d2a35] tracking-tight flex items-center gap-2">
+          <Users size={16} className="text-[#6E88B0]" />
+          Được chia sẻ với tôi
+        </h3>
       </div>
 
       {isLoading ? (
@@ -107,6 +125,7 @@ export default function Recent() {
           {items.map(item => (
             <div
               key={item.id}
+              onClick={() => setPreviewFile(item)}
               className="group bg-white/80 backdrop-blur-sm rounded-2xl border border-[#6E88B0]/10 p-5 hover:shadow-lg hover:border-[#6E88B0]/25 transition-all cursor-pointer"
             >
               <div className="flex items-start gap-4">
@@ -125,7 +144,7 @@ export default function Recent() {
                 </div>
                 <button
                   className="opacity-0 group-hover:opacity-100 p-2 rounded-lg hover:bg-[#f2e0d0] transition-all"
-                  onClick={() => toast.info(`Mở "${item.name}" (demo)`)}
+                  onClick={(e) => { e.stopPropagation(); setPreviewFile(item); }}
                 >
                   <ExternalLink size={16} className="text-[#6E88B0]" />
                 </button>
@@ -133,6 +152,15 @@ export default function Recent() {
             </div>
           ))}
         </div>
+      )}
+
+      {previewFile && (
+        <PreviewModal
+          file={previewFile}
+          onClose={() => setPreviewFile(null)}
+          onDownload={() => toast.info('Tải xuống (demo)')}
+          onShare={() => toast.info('Chia sẻ (demo)')}
+        />
       )}
     </div>
   );

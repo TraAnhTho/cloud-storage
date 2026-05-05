@@ -62,12 +62,15 @@ export default function Login() {
     <div className="min-h-screen flex flex-col justify-center py-12 sm:px-6 lg:px-8" style={{ background: 'linear-gradient(135deg, #faf6f2 0%, #f0e8f4 50%, #e8eef6 100%)' }}>
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <div className="flex justify-center">
-          <div className="w-14 h-14 rounded-2xl flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #f2e0d0, #6E88B0)' }}>
-            <Cloud className="h-8 w-8 text-white" />
+          <div
+            className="w-14 h-14 rounded-2xl flex items-center justify-center shadow-lg"
+            style={{ background: 'linear-gradient(135deg, #a8c9e8 0%, #c9a9d9 45%, #f2c5c5 75%, #a8d4e8 100%)' }}
+          >
+            <Cloud className="h-8 w-8 text-white" strokeWidth={2.2} />
           </div>
         </div>
-        <h2 className="mt-6 text-center text-3xl font-extrabold text-[#2d2a35]">
-          {isRegisterMode ? 'Đăng ký CloudDrive' : 'Đăng nhập vào CloudDrive'}
+        <h2 className="mt-6 text-center text-3xl font-extrabold text-[#2d2a35]" style={{ fontFamily: 'ui-serif, Georgia, serif', letterSpacing: '-0.02em' }}>
+          {isRegisterMode ? 'Đăng ký Clouddy' : 'Đăng nhập vào Clouddy'}
         </h2>
         <p className="mt-2 text-center text-sm text-[#717182]">
           Hệ thống lưu trữ và xử lý tệp tin
@@ -144,7 +147,7 @@ export default function Login() {
                 type="submit"
                 disabled={isLoading}
                 className="w-full flex justify-center py-2.5 px-4 border border-transparent rounded-xl shadow-md text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#6E88B0] disabled:opacity-50 transition-all"
-                style={{ background: 'linear-gradient(135deg, #6E88B0, #8da3c4)' }}
+                style={{ background: 'linear-gradient(135deg, #a8c9e8 0%, #c9a9d9 45%, #f2c5c5 75%, #a8d4e8 100%)' }}
               >
                 {isLoading ? 'Đang xử lý...' : (isRegisterMode ? 'Đăng ký' : 'Đăng nhập')}
               </button>

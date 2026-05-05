@@ -3,6 +3,8 @@ import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Trash from './pages/Trash';
 import Recent from './pages/Recent';
+import Starred from './pages/Starred';
+import Favorites from './pages/Favorites';
 import Utilities from './pages/Utilities';
 import AccountSettings from './pages/AccountSettings';
 import AppLayout from './components/layout/AppLayout';
@@ -18,6 +20,8 @@ export const router = createBrowserRouter([
     children: [
       { index: true, Component: Dashboard },
       { path: 'recent', Component: Recent },
+      { path: 'starred', Component: Starred },
+      { path: 'favorites', Component: Favorites },
       { path: 'utilities', Component: Utilities },
       { path: 'trash', Component: Trash },
       { path: 'account', Component: AccountSettings },

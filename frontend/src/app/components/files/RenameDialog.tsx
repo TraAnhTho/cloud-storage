@@ -35,7 +35,7 @@ export default function RenameDialog({ file, onClose, onRename }: RenameDialogPr
           />
           <div className="flex justify-end gap-2 mt-4">
             <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">Hủy</button>
-            <button type="submit" disabled={!name.trim() || name.trim() === file.name} className="px-4 py-2 text-sm text-white rounded-lg transition-colors disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #6E88B0, #8da3c4)' }}>Đổi tên</button>
+            <button type="submit" disabled={!name.trim() || name.trim() === file.name} className="px-4 py-2 text-sm text-white rounded-lg transition-colors disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #a8c9e8 0%, #c9a9d9 45%, #f2c5c5 75%, #a8d4e8 100%)' }}>Đổi tên</button>
           </div>
         </form>
       </div>
