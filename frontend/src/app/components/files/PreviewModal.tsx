@@ -5,7 +5,9 @@ import FileIcon from './FileIcon';
 import { formatFileSize } from '../../utils/fileUtils';
 import DocViewer, { DocViewerRenderers } from "@cyntler/react-doc-viewer";
 import "@cyntler/react-doc-viewer/dist/index.css";
-
+import CodeRenderer from './renderers/CodeRenderer';
+import ExcelRenderer from './renderers/ExcelRenderer';
+import ZipRenderer from './renderers/ZipRenderer';
 interface PreviewModalProps {
   file: FileItem;
   onClose: () => void;
@@ -298,6 +300,11 @@ export default function PreviewModal({ file, onClose, onDownload, onShare }: Pre
   const fileExtension = file.name.split('.').pop()?.toLowerCase() || '';
   const isPdf = file.mimeType === 'application/pdf' || fileExtension === 'pdf';
 
+  const isExcelLocal = fileExtension === 'xls' || fileExtension === 'xlsx' || fileExtension === 'csv';
+  const isCodeLocal = ['txt', 'md', 'js', 'ts', 'jsx', 'tsx', 'html', 'css', 'json', 'py', 'java', 'c', 'cpp', 'cs', 'go', 'rs', 'php', 'rb', 'sh', 'xml', 'yaml', 'yml', 'sql', 'properties'].includes(fileExtension);
+  const isZipLocal = ['zip', 'rar', 'tar', 'gz'].includes(fileExtension);
+
+
   const docs = [
     { 
       uri: fileUrl, 
@@ -360,7 +367,13 @@ export default function PreviewModal({ file, onClose, onDownload, onShare }: Pre
           />
         ) : fileExtension === 'docx' ? (
           <DocxRenderer src={fileUrl} />
-        ) : isDocument ? (
+        ) : isExcelLocal ? (
+          <ExcelRenderer src={fileUrl} />
+        ) : isCodeLocal ? (
+          <CodeRenderer src={fileUrl} fileName={file.name} />
+        ) : isZipLocal ? (
+          <ZipRenderer src={fileUrl} />
+        ) : isDocument && !isExcelLocal && !isCodeLocal ? (
           <div className="w-full h-full bg-white rounded-lg overflow-hidden">
             <DocViewer 
               documents={docs} 
