@@ -7,20 +7,18 @@ import com.vku.cloudstorage.entity.User;
 import com.vku.cloudstorage.repository.FileItemRepository;
 import com.vku.cloudstorage.repository.UserRepository;
 import com.vku.cloudstorage.service.FileService;
+import com.vku.cloudstorage.service.AzureBlobService;
 import lombok.RequiredArgsConstructor;
 import net.coobird.thumbnailator.Thumbnails;
 import org.apache.commons.codec.digest.DigestUtils;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,9 +31,7 @@ public class FileServiceImpl implements FileService {
 
     private final FileItemRepository fileRepository;
     private final UserRepository userRepository;
-
-    @Value("${app.storage.path:uploads}")
-    private String storageLocation;
+    private final AzureBlobService azureBlobService;
 
     @Override
     @Transactional
@@ -93,9 +89,6 @@ public class FileServiceImpl implements FileService {
     }
 
     private String savePhysicalFile(MultipartFile file, String hash) throws IOException {
-        Path uploadPath = Paths.get(storageLocation).toAbsolutePath().normalize();
-        Files.createDirectories(uploadPath);
-
         String extension = "";
         int i = file.getOriginalFilename().lastIndexOf('.');
         if (i > 0) {
@@ -103,18 +96,22 @@ public class FileServiceImpl implements FileService {
         }
 
         String newFileName = hash + extension;
-        Path targetLocation = uploadPath.resolve(newFileName);
 
         if (file.getContentType() != null && file.getContentType().startsWith("image/")) {
             try (InputStream is = file.getInputStream()) {
+                ByteArrayOutputStream os = new ByteArrayOutputStream();
                 Thumbnails.of(is)
                         .scale(1.0)
                         .outputQuality(0.7)
-                        .toFile(targetLocation.toFile());
+                        .toOutputStream(os);
+                byte[] compressedBytes = os.toByteArray();
+                try (InputStream uploadStream = new ByteArrayInputStream(compressedBytes)) {
+                    azureBlobService.uploadFile(newFileName, uploadStream, compressedBytes.length);
+                }
             }
         } else {
             try (InputStream is = file.getInputStream()) {
-                Files.copy(is, targetLocation, StandardCopyOption.REPLACE_EXISTING);
+                azureBlobService.uploadFile(newFileName, is, file.getSize());
             }
         }
 
@@ -195,10 +192,9 @@ public class FileServiceImpl implements FileService {
                 .count();
             if (count <= 1) { 
                 try {
-                    Path targetLocation = Paths.get(storageLocation).toAbsolutePath().normalize().resolve(file.getStoragePath());
-                    Files.deleteIfExists(targetLocation);
-                } catch (IOException e) {
-                    System.err.println("Could not delete physical file: " + e.getMessage());
+                    azureBlobService.deleteFile(file.getStoragePath());
+                } catch (Exception e) {
+                    System.err.println("Could not delete file from Azure: " + e.getMessage());
                 }
             }
         }
@@ -269,6 +265,11 @@ public class FileServiceImpl implements FileService {
     private FileDto mapToDto(FileItem item) {
         String parentIdStr = item.getParent() != null ? item.getParent().getId().toString() : null;
         
+        String previewUrl = null;
+        if (!item.isFolder() && item.getStoragePath() != null) {
+            previewUrl = azureBlobService.generateSasUrl(item.getStoragePath());
+        }
+
         return FileDto.builder()
                 .id(item.getId().toString())
                 .name(item.getName())
@@ -282,8 +283,8 @@ public class FileServiceImpl implements FileService {
                 .isStarred(item.isStarred())
                 .createdAt(item.getCreatedAt())
                 .updatedAt(item.getUpdatedAt())
-                .thumbnailUrl(null) 
-                .previewUrl(null) 
+                .thumbnailUrl(previewUrl) // use same as preview for now
+                .previewUrl(previewUrl) 
                 .build();
     }
 
@@ -297,16 +298,14 @@ public class FileServiceImpl implements FileService {
         }
 
         try {
-            Path fileLocation = Paths.get(storageLocation).toAbsolutePath().normalize().resolve(file.getStoragePath());
-            org.springframework.core.io.Resource resource = new org.springframework.core.io.UrlResource(fileLocation.toUri());
-            
-            if (resource.exists() || resource.isReadable()) {
-                return resource;
+            String sasUrl = azureBlobService.generateSasUrl(file.getStoragePath());
+            if (sasUrl != null) {
+                return new org.springframework.core.io.UrlResource(sasUrl);
             } else {
-                throw new RuntimeException("Could not read file: " + file.getName());
+                throw new RuntimeException("Could not read file from Azure: " + file.getName());
             }
         } catch (java.net.MalformedURLException e) {
-            throw new RuntimeException("Could not read file: " + file.getName(), e);
+            throw new RuntimeException("Could not generate url for file: " + file.getName(), e);
         }
     }
 
