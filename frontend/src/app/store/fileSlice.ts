@@ -99,6 +99,50 @@ export const uploadFiles = createAsyncThunk(
   }
 );
 
+/**
+ * Gắn/Bỏ gắn sao
+ */
+export const toggleStarred = createAsyncThunk(
+  'files/toggleStarred',
+  async (fileId: string) => {
+    const file = await fileService.toggleStarred(fileId);
+    return file;
+  }
+);
+
+/**
+ * Thêm/Bỏ yêu thích
+ */
+export const toggleFavorite = createAsyncThunk(
+  'files/toggleFavorite',
+  async (fileId: string) => {
+    const file = await fileService.toggleFavorite(fileId);
+    return file;
+  }
+);
+
+/**
+ * Lấy danh sách file gắn sao
+ */
+export const fetchStarredFiles = createAsyncThunk(
+  'files/fetchStarredFiles',
+  async () => {
+    const files = await fileService.getStarredFiles();
+    return files;
+  }
+);
+
+/**
+ * Lấy danh sách file yêu thích
+ */
+export const fetchFavoriteFiles = createAsyncThunk(
+  'files/fetchFavoriteFiles',
+  async () => {
+    const files = await fileService.getFavoriteFiles();
+    return files;
+  }
+);
+
 // ==================== SLICE ====================
 const fileSlice = createSlice({
   name: 'files',
@@ -141,13 +185,11 @@ const fileSlice = createSlice({
     
     // Cập nhật tiến trình upload
     setUploadProgress: (state, action: PayloadAction<{ fileName: string; progress: number }>) => {
-      state.uploadProgress[action.payload.fileName] = action.payload.progress;
-      
-      // Xóa khỏi progress khi hoàn thành
       if (action.payload.progress >= 100) {
-        setTimeout(() => {
-          delete state.uploadProgress[action.payload.fileName];
-        }, 2000);
+        // Xóa ngay khi hoàn thành (không dùng setTimeout vì Immer draft sẽ bị revoke)
+        delete state.uploadProgress[action.payload.fileName];
+      } else {
+        state.uploadProgress[action.payload.fileName] = action.payload.progress;
       }
     },
     
@@ -191,12 +233,36 @@ const fileSlice = createSlice({
     
     // Upload Files
     builder.addCase(uploadFiles.fulfilled, (state, action) => {
-      // Thêm các file mới upload vào danh sách
       action.payload.forEach(response => {
         if (response.success && response.file) {
           state.files.unshift(response.file);
         }
       });
+    });
+
+    // Starred & Favorite
+    builder.addCase(toggleStarred.fulfilled, (state, action) => {
+      const index = state.files.findIndex(f => f.id === action.payload.id);
+      if (index !== -1) {
+        state.files[index] = action.payload;
+      }
+    });
+
+    builder.addCase(toggleFavorite.fulfilled, (state, action) => {
+      const index = state.files.findIndex(f => f.id === action.payload.id);
+      if (index !== -1) {
+        state.files[index] = action.payload;
+      }
+    });
+
+    builder.addCase(fetchStarredFiles.fulfilled, (state, action) => {
+      state.isLoading = false;
+      state.files = action.payload;
+    });
+
+    builder.addCase(fetchFavoriteFiles.fulfilled, (state, action) => {
+      state.isLoading = false;
+      state.files = action.payload;
     });
   },
 });

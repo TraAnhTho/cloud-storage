@@ -7,12 +7,17 @@ import Starred from './pages/Starred';
 import Favorites from './pages/Favorites';
 import Utilities from './pages/Utilities';
 import AccountSettings from './pages/AccountSettings';
+import SharedFile from './pages/SharedFile';
 import AppLayout from './components/layout/AppLayout';
 
 export const router = createBrowserRouter([
   {
     path: '/login',
     Component: Login,
+  },
+  {
+    path: '/share/:token',
+    Component: SharedFile,
   },
   {
     path: '/',

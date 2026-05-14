@@ -13,6 +13,8 @@ public interface FileItemRepository extends JpaRepository<FileItem, Long> {
     List<FileItem> findByUserIdAndParentIsNullAndIsDeletedFalse(Long userId);
     List<FileItem> findByUserIdAndIsDeletedTrue(Long userId);
     Optional<FileItem> findByFileHash(String fileHash);
+    List<FileItem> findByUserIdAndIsStarredTrueAndIsDeletedFalse(Long userId);
+    List<FileItem> findByUserIdAndIsFavoriteTrueAndIsDeletedFalse(Long userId);
     boolean existsByUserIdAndNameAndParentIdAndIsDeletedFalse(Long userId, String name, Long parentId);
     boolean existsByUserIdAndNameAndParentIsNullAndIsDeletedFalse(Long userId, String name);
 }

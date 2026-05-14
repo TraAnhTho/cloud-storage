@@ -16,6 +16,7 @@ public class FileDto {
     private String path;
     private boolean isShared;
     private boolean isFavorite;
+    private boolean isStarred;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private String thumbnailUrl;

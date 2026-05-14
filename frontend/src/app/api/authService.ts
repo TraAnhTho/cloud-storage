@@ -1,6 +1,5 @@
-import { mockUser, mockDelay } from '../utils/mockData';
+import axiosClient from './axiosClient';
 
-// ==================== TYPES ====================
 export interface LoginRequest {
   email: string;
   password: string;
@@ -23,41 +22,30 @@ export interface AuthResponse {
   refreshToken?: string;
 }
 
-// ==================== MOCK AUTH APIs ====================
-
 export const login = async (credentials: LoginRequest): Promise<AuthResponse> => {
-  await mockDelay(600);
-  // Accept any credentials for demo
-  return {
-    user: {
-      id: mockUser.id,
-      email: credentials.email || mockUser.email,
-      name: credentials.email?.split('@')[0] || mockUser.name,
-    },
-    accessToken: 'mock-jwt-token-' + Date.now(),
-    refreshToken: 'mock-refresh-token-' + Date.now(),
-  };
+  const response: any = await axiosClient.post('/auth/login', credentials);
+  if (!response.success) throw new Error(response.error || 'Login failed');
+  return response.data;
 };
 
 export const register = async (userData: RegisterRequest): Promise<AuthResponse> => {
-  await mockDelay(600);
-  return {
-    user: {
-      id: 'user-' + Date.now(),
-      email: userData.email,
-      name: userData.name,
-    },
-    accessToken: 'mock-jwt-token-' + Date.now(),
-    refreshToken: 'mock-refresh-token-' + Date.now(),
-  };
+  const response: any = await axiosClient.post('/auth/register', userData);
+  if (!response.success) throw new Error(response.error || 'Register failed');
+  return response.data;
 };
 
 export const logout = async (): Promise<void> => {
+  try {
+    await axiosClient.post('/auth/logout');
+  } catch (error) {
+    console.error(error);
+  }
   localStorage.removeItem('access_token');
   localStorage.removeItem('user_info');
 };
 
 export const getCurrentUser = async () => {
-  await mockDelay(200);
-  return mockUser;
+  const response: any = await axiosClient.get('/auth/me');
+  if (!response.success) throw new Error(response.error || 'Failed to get user');
+  return response.data;
 };

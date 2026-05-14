@@ -17,4 +17,8 @@ public interface FileService {
     List<FileDto> getTrashFiles(String username);
     org.springframework.core.io.Resource getFileResource(Long fileId, String username);
     String getFileMimeType(Long fileId, String username);
+    FileDto toggleStarred(Long fileId, String username);
+    FileDto toggleFavorite(Long fileId, String username);
+    List<FileDto> getStarredFiles(String username);
+    List<FileDto> getFavoriteFiles(String username);
 }

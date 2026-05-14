@@ -1,66 +1,32 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Heart, Folder } from 'lucide-react';
 import { formatDate } from '../utils/fileUtils';
 import PreviewModal from '../components/files/PreviewModal';
 import { FileItem } from '../api/fileService';
 import { toast } from 'sonner';
-
-interface FavItem {
-  id: string;
-  name: string;
-  sharedBy: { name: string; avatarBg: string };
-  updatedAt: string;
-  cover: string;
-}
-
-const initialFavorites: FavItem[] = [
-  {
-    id: 'fav-1',
-    name: 'Tài liệu nhóm CNPM',
-    sharedBy: { name: 'Trần Minh Khoa', avatarBg: 'linear-gradient(135deg, #ff9a8b, #ff6a88)' },
-    updatedAt: '2026-04-11T14:30:00Z',
-    cover: 'linear-gradient(135deg, #fbe7d7 0%, #f2e0d0 100%)',
-  },
-  {
-    id: 'fav-2',
-    name: 'Slide bài giảng AI',
-    sharedBy: { name: 'Lê Thị Hương', avatarBg: 'linear-gradient(135deg, #a8c9e8, #6E88B0)' },
-    updatedAt: '2026-04-10T09:15:00Z',
-    cover: 'linear-gradient(135deg, #e3ecfa 0%, #c9d2e3 100%)',
-  },
-  {
-    id: 'fav-3',
-    name: 'Hình ảnh sự kiện IT Day',
-    sharedBy: { name: 'Võ Thị Lan', avatarBg: 'linear-gradient(135deg, #b06eaf, #c98dc5)' },
-    updatedAt: '2026-04-05T10:30:00Z',
-    cover: 'linear-gradient(135deg, #f5e9f7 0%, #e8d5e8 100%)',
-  },
-];
+import { useSelector, useDispatch } from 'react-redux';
+import { RootState, AppDispatch } from '../store/store';
+import { fetchFavoriteFiles, toggleFavorite } from '../store/fileSlice';
 
 export default function Favorites() {
-  const [items, setItems] = useState(initialFavorites);
+  const dispatch = useDispatch<AppDispatch>();
+  const { files, isLoading } = useSelector((state: RootState) => state.files);
   const [previewFile, setPreviewFile] = useState<FileItem | null>(null);
 
-  const openItem = (item: FavItem) => {
-    const fakeFile: FileItem = {
-      id: item.id,
-      name: item.name,
-      type: 'folder',
-      size: 0,
-      parentId: null,
-      path: `/${item.name}`,
-      isShared: true,
-      isFavorite: true,
-      createdAt: item.updatedAt,
-      updatedAt: item.updatedAt,
-    };
-    setPreviewFile(fakeFile);
-  };
+  useEffect(() => {
+    dispatch(fetchFavoriteFiles());
+  }, [dispatch]);
 
   const removeFav = (id: string) => {
-    setItems(prev => prev.filter(i => i.id !== id));
-    toast.success('Đã bỏ khỏi yêu thích');
+    dispatch(toggleFavorite(id)).then(() => toast.success('Đã bỏ khỏi yêu thích'));
   };
+
+  const thumbPalettes = [
+    'linear-gradient(135deg, #fbe7d7 0%, #f2e0d0 100%)',
+    'linear-gradient(135deg, #e3ecfa 0%, #c9d2e3 100%)',
+    'linear-gradient(135deg, #f5e9f7 0%, #e8d5e8 100%)',
+    'linear-gradient(135deg, #e8f0e3 0%, #d4e0ca 100%)',
+  ];
 
   return (
     <div className="flex-1 p-6 overflow-auto" style={{ background: 'linear-gradient(135deg, #faf6f2 0%, #f0e8f4 50%, #e8eef6 100%)' }}>
@@ -69,10 +35,12 @@ export default function Favorites() {
           <Heart size={24} className="text-rose-500" fill="currentColor" />
           Yêu thích
         </h1>
-        <p className="text-sm text-[#717182] mt-1">Những mục được chia sẻ bạn đã tym</p>
+        <p className="text-sm text-[#717182] mt-1">Các tệp bạn đã thả tym</p>
       </div>
 
-      {items.length === 0 ? (
+      {isLoading ? (
+        <div className="flex justify-center py-20">Đang tải...</div>
+      ) : files.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 rounded-3xl bg-white/60 backdrop-blur-sm border border-white/60">
           <div
             className="w-20 h-20 rounded-3xl flex items-center justify-center mb-4 shadow-md"
@@ -81,30 +49,20 @@ export default function Favorites() {
             <Heart size={36} className="text-rose-500" fill="currentColor" />
           </div>
           <p className="text-[#2d2a35]">Chưa có mục yêu thích</p>
-          <p className="text-sm text-[#717182] mt-1">Bấm tym ở trang "Gần đây" để thêm</p>
+          <p className="text-sm text-[#717182] mt-1">Nhấp chuột phải vào tệp và chọn "Yêu thích" để thêm</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-          {items.map(item => (
+          {files.map((item, i) => (
             <div
               key={item.id}
               className="group relative overflow-hidden rounded-2xl p-4 border border-white/60 hover:shadow-lg hover:scale-[1.01] transition-all"
-              style={{ background: item.cover }}
+              style={{ background: thumbPalettes[i % thumbPalettes.length] }}
             >
               <div className="flex items-start justify-between">
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm text-[#2d2a35] tracking-tight truncate">{item.name}</p>
+                  <p className="text-sm text-[#2d2a35] font-medium tracking-tight truncate">{item.name}</p>
                   <p className="text-[11px] text-[#2d2a35]/60 mt-0.5">{formatDate(item.updatedAt)}</p>
-
-                  <div className="flex items-center gap-1.5 mt-3">
-                    <span
-                      className="w-6 h-6 rounded-full flex items-center justify-center text-white text-[10px] shadow-sm"
-                      style={{ background: item.sharedBy.avatarBg }}
-                    >
-                      {item.sharedBy.name.charAt(0)}
-                    </span>
-                    <span className="text-xs text-[#2d2a35]/80 truncate">{item.sharedBy.name}</span>
-                  </div>
                 </div>
 
                 <div
@@ -117,7 +75,7 @@ export default function Favorites() {
 
               <div className="mt-4 flex items-center justify-between">
                 <button
-                  onClick={() => openItem(item)}
+                  onClick={() => setPreviewFile(item)}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80 hover:bg-white text-[#2d2a35] text-xs shadow-sm hover:shadow-md transition-all"
                 >
                   <Folder size={12} /> Mở

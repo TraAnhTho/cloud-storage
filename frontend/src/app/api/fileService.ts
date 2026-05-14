@@ -11,6 +11,7 @@ export interface FileItem {
   path: string;
   isShared: boolean;
   isFavorite: boolean;
+  isStarred: boolean;
   isTrashed?: boolean;
   createdAt: string;
   updatedAt: string;
@@ -26,8 +27,7 @@ export interface UploadResponse {
 }
 
 export interface ShareLinkResponse {
-  shareUrl: string;
-  expiresAt?: string;
+  token: string;
 }
 
 // ==================== FILE & FOLDER CRUD ====================
@@ -99,16 +99,17 @@ export const uploadFiles = async (
 
 // ==================== DOWNLOAD ====================
 
-export const downloadFile = async (fileId: string, fileName: string): Promise<void> => {
+export const downloadFile = (fileId: string, fileName: string): void => {
   const token = localStorage.getItem('access_token');
-  const url = `${import.meta.env.VITE_API_URL || '/api/v1'}/files/${fileId}/content?token=${token}`;
+  const baseUrl = import.meta.env.VITE_API_URL || `${window.location.origin}/api/v1`;
+  const url = `${baseUrl}/files/${fileId}/content?token=${token}`;
   
   const link = document.createElement('a');
   link.href = url;
   link.setAttribute('download', fileName);
   document.body.appendChild(link);
   link.click();
-  link.parentNode?.removeChild(link);
+  document.body.removeChild(link);
 };
 
 export const downloadFolder = async (folderId: string, folderName: string): Promise<void> => {
@@ -119,9 +120,7 @@ export const downloadFolder = async (folderId: string, folderName: string): Prom
 
 export const getPreviewUrl = (fileId: string): string => {
   const token = localStorage.getItem('access_token');
-  // Đảm bảo URL tuyệt đối để các thư viện bên thứ 3 (như DocViewer) hoạt động tốt hơn
-  const baseUrl = import.meta.env.VITE_API_URL || `${window.location.origin}/api/v1`;
-  return `${baseUrl}/files/${fileId}/content?token=${token}`;
+  return `/api/v1/files/${fileId}/content?token=${token}`;
 };
 
 // ==================== SHARE ====================
@@ -130,16 +129,17 @@ export const createShareLink = async (
   fileId: string,
   password?: string,
   expiresInHours?: number
-): Promise<ShareLinkResponse> => {
+): Promise<string> => {
   const response: any = await axiosClient.post(`/files/${fileId}/share`, { password, expiresInHours });
-  return response.data;
+  if (!response.success) throw new Error(response.error || 'Failed to create share link');
+  return response.data.token;
 };
 
 export const accessSharedFile = async (
-  shareToken: string,
+  token: string,
   password?: string
 ): Promise<FileItem> => {
-  const response: any = await axiosClient.post(`/share/access`, { shareToken, password });
+  const response: any = await axiosClient.post(`/share/access`, { token, password });
   return response.data;
 };
 
@@ -168,5 +168,31 @@ export const emptyTrash = async (): Promise<void> => {
 
 export const searchFiles = async (query: string): Promise<FileItem[]> => {
   const response: any = await axiosClient.get(`/files/search?q=${encodeURIComponent(query)}`);
+  return response.data;
+};
+
+// ==================== STARRED & FAVORITES ====================
+
+export const toggleStarred = async (fileId: string): Promise<FileItem> => {
+  const response: any = await axiosClient.post(`/files/${fileId}/star`);
+  if (!response.success) throw new Error(response.error || 'Failed to toggle star');
+  return response.data;
+};
+
+export const toggleFavorite = async (fileId: string): Promise<FileItem> => {
+  const response: any = await axiosClient.post(`/files/${fileId}/favorite`);
+  if (!response.success) throw new Error(response.error || 'Failed to toggle favorite');
+  return response.data;
+};
+
+export const getStarredFiles = async (): Promise<FileItem[]> => {
+  const response: any = await axiosClient.get('/files/starred');
+  if (!response.success) throw new Error(response.error || 'Failed to fetch starred files');
+  return response.data;
+};
+
+export const getFavoriteFiles = async (): Promise<FileItem[]> => {
+  const response: any = await axiosClient.get('/files/favorites');
+  if (!response.success) throw new Error(response.error || 'Failed to fetch favorite files');
   return response.data;
 };

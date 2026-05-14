@@ -139,14 +139,35 @@ export const getFileIconAndColor = (
 /**
  * Kiểm tra file có thể preview được không
  */
-export const canPreview = (mimeType?: string): boolean => {
+export const canPreview = (mimeType?: string, fileName?: string): boolean => {
   if (!mimeType) return false;
   
-  return (
-    mimeType.startsWith('image/') ||
-    mimeType.startsWith('video/') ||
-    mimeType === 'application/pdf'
-  );
+  // Media files
+  if (mimeType.startsWith('image/') || mimeType.startsWith('video/') || mimeType.startsWith('audio/')) {
+    return true;
+  }
+  
+  // Documents
+  if (mimeType === 'application/pdf' || 
+      mimeType.includes('word') || 
+      mimeType.includes('excel') || 
+      mimeType.includes('spreadsheet') ||
+      mimeType.includes('powerpoint') ||
+      mimeType.includes('presentation')) {
+    return true;
+  }
+
+  // Check by extension
+  if (fileName) {
+    const ext = fileName.split('.').pop()?.toLowerCase();
+    if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv', 'pdf',
+         'mp3', 'wav', 'flac', 'ogg', 'm4a', 'aac',
+         'mp4', 'mov', 'avi', 'mkv', 'webm'].includes(ext || '')) {
+      return true;
+    }
+  }
+
+  return false;
 };
 
 /**

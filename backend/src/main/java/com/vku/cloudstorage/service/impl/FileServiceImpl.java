@@ -278,7 +278,8 @@ public class FileServiceImpl implements FileService {
                 .parentId(parentIdStr)
                 .path("/" + item.getName()) // simplistic path for now
                 .isShared(false) 
-                .isFavorite(false) 
+                .isFavorite(item.isFavorite()) 
+                .isStarred(item.isStarred())
                 .createdAt(item.getCreatedAt())
                 .updatedAt(item.getUpdatedAt())
                 .thumbnailUrl(null) 
@@ -314,5 +315,37 @@ public class FileServiceImpl implements FileService {
         User user = getUser(email);
         FileItem file = getFile(fileId, user.getId());
         return file.getMimeType();
+    }
+
+    @Override
+    @Transactional
+    public FileDto toggleStarred(Long fileId, String email) {
+        User user = getUser(email);
+        FileItem file = getFile(fileId, user.getId());
+        file.setStarred(!file.isStarred());
+        return mapToDto(fileRepository.save(file));
+    }
+
+    @Override
+    @Transactional
+    public FileDto toggleFavorite(Long fileId, String email) {
+        User user = getUser(email);
+        FileItem file = getFile(fileId, user.getId());
+        file.setFavorite(!file.isFavorite());
+        return mapToDto(fileRepository.save(file));
+    }
+
+    @Override
+    public List<FileDto> getStarredFiles(String email) {
+        User user = getUser(email);
+        return fileRepository.findByUserIdAndIsStarredTrueAndIsDeletedFalse(user.getId()).stream()
+                .map(this::mapToDto).collect(Collectors.toList());
+    }
+
+    @Override
+    public List<FileDto> getFavoriteFiles(String email) {
+        User user = getUser(email);
+        return fileRepository.findByUserIdAndIsFavoriteTrueAndIsDeletedFalse(user.getId()).stream()
+                .map(this::mapToDto).collect(Collectors.toList());
     }
 }

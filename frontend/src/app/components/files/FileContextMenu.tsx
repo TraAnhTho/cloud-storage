@@ -31,11 +31,12 @@ export default function FileContextMenu({ x, y, file, onAction, onClose }: FileC
   };
 
   const items = [
-    ...(canPreview(file.mimeType) ? [{ action: 'preview', label: 'Xem trước', icon: <Eye size={16} /> }] : []),
+    ...(canPreview(file.mimeType, file.name) ? [{ action: 'preview', label: 'Xem trước', icon: <Eye size={16} /> }] : []),
     ...(file.type === 'file' ? [{ action: 'download', label: 'Tải xuống', icon: <Download size={16} /> }] : []),
     { action: 'rename', label: 'Đổi tên', icon: <Pencil size={16} /> },
     { action: 'share', label: 'Chia sẻ', icon: <Share2 size={16} /> },
-    { action: 'favorite', label: file.isFavorite ? 'Bỏ yêu thích' : 'Yêu thích', icon: <Star size={16} /> },
+    { action: 'favorite', label: file.isFavorite ? 'Bỏ yêu thích' : 'Yêu thích', icon: <Star size={16} className={file.isFavorite ? 'fill-yellow-400 text-yellow-400' : ''} /> },
+    { action: 'star', label: file.isStarred ? 'Bỏ gắn sao' : 'Gắn sao', icon: <Star size={16} className={file.isStarred ? 'fill-yellow-400 text-yellow-400' : ''} /> },
     { action: 'divider', label: '', icon: null },
     { action: 'delete', label: 'Chuyển vào thùng rác', icon: <Trash2 size={16} />, danger: true },
   ];

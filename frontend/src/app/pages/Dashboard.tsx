@@ -3,9 +3,9 @@ import { useSelector, useDispatch } from 'react-redux';
 import { RootState, AppDispatch } from '../store/store';
 import {
   fetchFiles, createFolder, renameFile, deleteFile, uploadFiles,
-  setViewMode, clearSelection,
+  setViewMode, clearSelection, toggleStarred, toggleFavorite,
 } from '../store/fileSlice';
-import { FileItem } from '../api/fileService';
+import { FileItem, downloadFile } from '../api/fileService';
 import { toast } from 'sonner';
 import { Upload, FolderPlus, LayoutGrid, List, ChevronRight } from 'lucide-react';
 import FileList from '../components/files/FileList';
@@ -57,8 +57,13 @@ export default function Dashboard() {
       case 'preview': setPreviewFile(file); break;
       case 'share': setShareFile(file); break;
       case 'rename': setRenameTarget(file); break;
-      case 'download': toast.info(`Tải xuống "${file.name}" (demo)`); break;
-      case 'favorite': toast.success(file.isFavorite ? 'Đã bỏ yêu thích' : 'Đã thêm yêu thích'); break;
+      case 'download': downloadFile(file.id, file.name); break;
+      case 'favorite': 
+        dispatch(toggleFavorite(file.id)).then(() => toast.success(file.isFavorite ? 'Đã bỏ yêu thích' : 'Đã thêm yêu thích')); 
+        break;
+      case 'star': 
+        dispatch(toggleStarred(file.id)).then(() => toast.success(file.isStarred ? 'Đã bỏ gắn sao' : 'Đã gắn sao')); 
+        break;
       case 'delete':
         dispatch(deleteFile(file.id)).then(() => toast.success('Đã chuyển vào thùng rác'));
         break;

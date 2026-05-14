@@ -1,7 +1,7 @@
 import axios from 'axios';
 
-// Lấy base URL từ biến môi trường hoặc cấu hình mặc định
-const API_URL = import.meta.env.VITE_API_URL || 'https://api.example.com/v1';
+// Lấy base URL từ biến môi trường hoặc dùng proxy mặc định của Vite
+const API_URL = import.meta.env.VITE_API_URL || '/api/v1';
 
 const axiosClient = axios.create({
   baseURL: API_URL,

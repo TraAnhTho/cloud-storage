@@ -50,6 +50,12 @@ public class FileItem {
 
     private LocalDateTime deletedAt;
 
+    @Column(nullable = false)
+    private boolean isStarred = false;
+
+    @Column(nullable = false)
+    private boolean isFavorite = false;
+
     @CreationTimestamp
     private LocalDateTime createdAt;
 

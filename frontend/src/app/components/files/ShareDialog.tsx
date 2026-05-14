@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { FileItem, createShareLink } from '../../api/fileService';
-import { X, Link2, Copy, Check, Lock, Clock, Share2, Users, Mail, Trash2, FileIcon as FileIconLucide } from 'lucide-react';
+import { X, Link2, Copy, Check, Lock, Clock, Share2, Users, Mail, Trash2, FileIcon as FileIconLucide, QrCode } from 'lucide-react';
 import { toast } from 'sonner';
 import { copyToClipboard } from '../../utils/fileUtils';
+import { QRCodeCanvas } from 'qrcode.react';
 
 interface ShareDialogProps {
   file: FileItem;
@@ -32,21 +33,35 @@ export default function ShareDialog({ file, onClose }: ShareDialogProps) {
   const [copied, setCopied] = useState(false);
   const [people, setPeople] = useState<SharedPerson[]>(mockSharedPeople);
   const [emailInput, setEmailInput] = useState('');
+  const [showQR, setShowQR] = useState(false);
+  const [customBaseUrl, setCustomBaseUrl] = useState(window.location.origin);
 
   const handleCreateLink = async () => {
     setIsLoading(true);
     try {
-      const result = await createShareLink(
+      const token = await createShareLink(
         file.id,
         usePassword ? password : undefined,
         expiresHours > 0 ? expiresHours : undefined
       );
-      setShareUrl(result.shareUrl);
+      // Construct full URL using custom base or default
+      const fullUrl = `${customBaseUrl}/share/${token}`;
+      setShareUrl(fullUrl);
       toast.success('Đã tạo link chia sẻ!');
-    } catch {
+    } catch (error) {
       toast.error('Không thể tạo link chia sẻ');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const updateBaseUrl = (val: string) => {
+    const cleanUrl = val.replace(/\/$/, ''); // Remove trailing slash
+    setCustomBaseUrl(cleanUrl);
+    if (shareUrl) {
+      // Re-generate current share link with new base if already created
+      const token = shareUrl.split('/').pop();
+      setShareUrl(`${cleanUrl}/share/${token}`);
     }
   };
 
@@ -234,6 +249,20 @@ export default function ShareDialog({ file, onClose }: ShareDialogProps) {
             />
           )}
 
+          {/* Base URL configuration */}
+          <div>
+            <label className="text-[10px] text-[#717182] mb-1.5 flex items-center gap-1.5 uppercase tracking-wider font-bold">
+              Địa chỉ gốc (Base URL)
+            </label>
+            <input
+              type="text"
+              value={customBaseUrl}
+              onChange={e => updateBaseUrl(e.target.value)}
+              placeholder="http://localhost:5173"
+              className="w-full px-3 py-2 border border-[#6E88B0]/15 rounded-xl text-xs bg-[#faf6f2]/50 focus:ring-2 focus:ring-[#6E88B0]/30 outline-none"
+            />
+          </div>
+
           {/* Generate button */}
           {!shareUrl && (
             <button
@@ -247,9 +276,9 @@ export default function ShareDialog({ file, onClose }: ShareDialogProps) {
             </button>
           )}
 
-          {/* Share URL */}
+          {/* Share URL & QR */}
           {shareUrl && (
-            <div className="space-y-2">
+            <div className="space-y-4">
               <div className="flex items-center gap-2">
                 <input
                   readOnly
@@ -263,12 +292,39 @@ export default function ShareDialog({ file, onClose }: ShareDialogProps) {
                 >
                   {copied ? <Check size={16} /> : <Copy size={16} />}
                 </button>
+                <button
+                  onClick={() => setShowQR(!showQR)}
+                  className={`px-3 py-2.5 rounded-xl transition-all shadow-sm border ${showQR ? 'bg-[#6E88B0] text-white' : 'bg-white text-[#6E88B0] border-[#6E88B0]/15'}`}
+                >
+                  <QrCode size={16} />
+                </button>
               </div>
+
+              {showQR && (
+                <div className="flex flex-col items-center justify-center p-8 bg-[#faf6f2] rounded-3xl border border-[#6E88B0]/10 animate-in fade-in zoom-in duration-300">
+                  <div className="bg-white p-5 rounded-2xl shadow-xl border border-white">
+                    <QRCodeCanvas 
+                      value={shareUrl} 
+                      size={200}
+                      level="H"
+                      includeMargin={true}
+                    />
+                  </div>
+                  <p className="text-[10px] text-[#717182] mt-4 uppercase tracking-[0.2em] font-bold">Quét để truy cập ngay</p>
+                </div>
+              )}
+
               {usePassword && (
                 <p className="text-xs text-[#717182] flex items-center gap-1">
                   <Lock size={12} /> Mật khẩu: {password}
                 </p>
               )}
+
+              <div className="mt-4 p-3 bg-blue-50 rounded-xl border border-blue-100">
+                <p className="text-[10px] text-blue-600 leading-relaxed">
+                  <strong>Mẹo:</strong> Để người khác truy cập được, hãy đảm bảo bạn đang sử dụng địa chỉ IP máy tính thay vì 'localhost'. Để chia sẻ qua Internet, bạn có thể sử dụng công cụ như Ngrok.
+                </p>
+              </div>
             </div>
           )}
         </div>

@@ -134,9 +134,32 @@ public class FileController {
         if (mimeType != null && !mimeType.isEmpty()) {
             headers.setContentType(org.springframework.http.MediaType.parseMediaType(mimeType));
         }
-        
         return ResponseEntity.ok()
                 .headers(headers)
                 .body(file);
+    }
+
+    @PostMapping("/files/{id}/star")
+    public ResponseEntity<ApiResponse<FileDto>> toggleStarred(
+            @PathVariable Long id,
+            Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success(fileService.toggleStarred(id, authentication.getName())));
+    }
+
+    @PostMapping("/files/{id}/favorite")
+    public ResponseEntity<ApiResponse<FileDto>> toggleFavorite(
+            @PathVariable Long id,
+            Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success(fileService.toggleFavorite(id, authentication.getName())));
+    }
+
+    @GetMapping("/files/starred")
+    public ResponseEntity<ApiResponse<List<FileDto>>> getStarredFiles(Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success(fileService.getStarredFiles(authentication.getName())));
+    }
+
+    @GetMapping("/files/favorites")
+    public ResponseEntity<ApiResponse<List<FileDto>>> getFavoriteFiles(Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success(fileService.getFavoriteFiles(authentication.getName())));
     }
 }
