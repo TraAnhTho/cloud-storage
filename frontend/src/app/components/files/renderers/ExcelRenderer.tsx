@@ -60,7 +60,7 @@ export default function ExcelRenderer({ src }: ExcelRendererProps) {
   }
 
   return (
-    <div className="w-full h-full max-w-6xl flex flex-col bg-white rounded-lg shadow-2xl overflow-hidden">
+    <div className="w-full h-full max-w-6xl flex flex-col bg-gray-50/90 backdrop-blur-sm rounded-lg shadow-2xl overflow-hidden border border-white/20">
       {/* Tabs */}
       <div className="flex overflow-x-auto bg-gray-100 border-b border-gray-300">
         {sheetNames.map(name => (

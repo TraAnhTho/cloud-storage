@@ -87,8 +87,23 @@ export default function Dashboard() {
   };
 
   const handleUpload = useCallback(async (fileList: File[]) => {
-    await dispatch(uploadFiles({ files: fileList, parentId: currentFolderId })).unwrap();
-    toast.success(`Đã tải lên ${fileList.length} tệp`);
+    try {
+      const results = await dispatch(uploadFiles({ files: fileList, parentId: currentFolderId })).unwrap();
+      const successCount = results.filter((r: any) => r.success).length;
+      const failCount = results.length - successCount;
+      
+      if (successCount > 0) {
+        toast.success(`Đã tải lên ${successCount} tệp thành công`);
+      }
+      
+      if (failCount > 0) {
+        results.filter((r: any) => !r.success).forEach((r: any) => {
+          toast.error(r.message || 'Lỗi tải lên một số tệp');
+        });
+      }
+    } catch (err: any) {
+      toast.error(err.message || 'Lỗi hệ thống khi tải lên');
+    }
   }, [dispatch, currentFolderId]);
 
   return (

@@ -83,6 +83,10 @@ public class FileServiceImpl implements FileService {
             } catch (Exception e) {
                 System.err.println("Upload failed for file: " + file.getOriginalFilename());
                 e.printStackTrace();
+                result.add(UploadResultDto.builder()
+                        .success(false)
+                        .message("Lỗi: " + e.getMessage())
+                        .build());
             }
         }
         return result;
@@ -98,15 +102,22 @@ public class FileServiceImpl implements FileService {
         String newFileName = hash + extension;
 
         if (file.getContentType() != null && file.getContentType().startsWith("image/")) {
-            try (InputStream is = file.getInputStream()) {
-                ByteArrayOutputStream os = new ByteArrayOutputStream();
-                Thumbnails.of(is)
-                        .scale(1.0)
-                        .outputQuality(0.7)
-                        .toOutputStream(os);
-                byte[] compressedBytes = os.toByteArray();
-                try (InputStream uploadStream = new ByteArrayInputStream(compressedBytes)) {
-                    azureBlobService.uploadFile(newFileName, uploadStream, compressedBytes.length);
+            try {
+                try (InputStream is = file.getInputStream()) {
+                    ByteArrayOutputStream os = new ByteArrayOutputStream();
+                    Thumbnails.of(is)
+                            .scale(1.0)
+                            .outputQuality(0.7)
+                            .toOutputStream(os);
+                    byte[] compressedBytes = os.toByteArray();
+                    try (InputStream uploadStream = new ByteArrayInputStream(compressedBytes)) {
+                        azureBlobService.uploadFile(newFileName, uploadStream, compressedBytes.length);
+                    }
+                }
+            } catch (Exception e) {
+                System.err.println("Image processing failed for " + file.getOriginalFilename() + ", falling back to direct upload: " + e.getMessage());
+                try (InputStream is = file.getInputStream()) {
+                    azureBlobService.uploadFile(newFileName, is, file.getSize());
                 }
             }
         } else {
@@ -266,8 +277,13 @@ public class FileServiceImpl implements FileService {
         String parentIdStr = item.getParent() != null ? item.getParent().getId().toString() : null;
         
         String previewUrl = null;
+        String thumbnailUrl = null;
         if (!item.isFolder() && item.getStoragePath() != null) {
             previewUrl = azureBlobService.generateSasUrl(item.getStoragePath());
+            // Only set thumbnail if it's an image
+            if (item.getMimeType() != null && item.getMimeType().startsWith("image/")) {
+                thumbnailUrl = previewUrl;
+            }
         }
 
         return FileDto.builder()
@@ -277,13 +293,13 @@ public class FileServiceImpl implements FileService {
                 .size(item.getSize() != null ? item.getSize() : 0L)
                 .mimeType(item.getMimeType())
                 .parentId(parentIdStr)
-                .path("/" + item.getName()) // simplistic path for now
+                .path("/" + item.getName()) 
                 .isShared(false) 
                 .isFavorite(item.isFavorite()) 
                 .isStarred(item.isStarred())
                 .createdAt(item.getCreatedAt())
                 .updatedAt(item.getUpdatedAt())
-                .thumbnailUrl(previewUrl) // use same as preview for now
+                .thumbnailUrl(thumbnailUrl) 
                 .previewUrl(previewUrl) 
                 .build();
     }
@@ -346,5 +362,39 @@ public class FileServiceImpl implements FileService {
         User user = getUser(email);
         return fileRepository.findByUserIdAndIsFavoriteTrueAndIsDeletedFalse(user.getId()).stream()
                 .map(this::mapToDto).collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional
+    public FileDto updateFileContent(Long fileId, String content, String email) {
+        User user = getUser(email);
+        FileItem fileItem = getFile(fileId, user.getId());
+
+        if (fileItem.isFolder()) {
+            throw new RuntimeException("Không thể chỉnh sửa nội dung thư mục");
+        }
+
+        byte[] contentBytes = content.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        String hash = DigestUtils.sha256Hex(contentBytes);
+        
+        String extension = "";
+        int dotIndex = fileItem.getName().lastIndexOf('.');
+        if (dotIndex > 0) {
+            extension = fileItem.getName().substring(dotIndex);
+        }
+        String newStoragePath = hash + extension;
+
+        try (InputStream is = new ByteArrayInputStream(contentBytes)) {
+            azureBlobService.uploadFile(newStoragePath, is, contentBytes.length);
+        } catch (IOException e) {
+            throw new RuntimeException("Lỗi khi tải nội dung mới lên bộ nhớ: " + e.getMessage());
+        }
+
+        fileItem.setFileHash(hash);
+        fileItem.setStoragePath(newStoragePath);
+        fileItem.setSize((long) contentBytes.length);
+        fileItem.setUpdatedAt(LocalDateTime.now());
+
+        return mapToDto(fileRepository.save(fileItem));
     }
 }

@@ -21,4 +21,5 @@ public interface FileService {
     FileDto toggleFavorite(Long fileId, String username);
     List<FileDto> getStarredFiles(String username);
     List<FileDto> getFavoriteFiles(String username);
+    FileDto updateFileContent(Long fileId, String content, String username);
 }

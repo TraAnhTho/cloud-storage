@@ -4,6 +4,7 @@ import { FileItem, accessSharedFile, downloadFile } from '../api/fileService';
 import { FileIcon as FileIconLucide, Download, Lock, AlertCircle, FileText, Loader2 } from 'lucide-react';
 import { formatFileSize, formatDate } from '../utils/fileUtils';
 import FileIcon from '../components/files/FileIcon';
+import PreviewModal from '../components/files/PreviewModal';
 import { toast } from 'sonner';
 
 export default function SharedFile() {
@@ -13,6 +14,7 @@ export default function SharedFile() {
   const [isLocked, setIsLocked] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
 
   const fetchSharedFile = async (pass?: string) => {
     if (!token) return;
@@ -121,7 +123,7 @@ export default function SharedFile() {
               Tải xuống
             </button>
             <button
-              onClick={() => toast.info('Tính năng xem trước đang phát triển')}
+              onClick={() => setShowPreview(true)}
               className="flex items-center justify-center gap-2 py-4 bg-white text-[#2d2a35] border border-gray-200 rounded-2xl font-semibold hover:bg-gray-50 transition-all shadow-sm hover:scale-[1.02]"
             >
               <FileText size={20} />
@@ -134,6 +136,17 @@ export default function SharedFile() {
           </p>
         </div>
       </div>
+
+      {showPreview && file && (
+        <PreviewModal
+          file={file}
+          onClose={() => setShowPreview(false)}
+          onDownload={() => {
+            const downloadUrl = `/api/v1/share/download?token=${token}${password ? `&password=${password}` : ''}`;
+            window.open(downloadUrl, '_blank');
+          }}
+        />
+      )}
     </div>
   );
 }

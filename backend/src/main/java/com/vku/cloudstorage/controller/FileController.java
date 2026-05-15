@@ -119,6 +119,21 @@ public class FileController {
         public void setParentId(Long parentId) { this.parentId = parentId; }
     }
 
+    @PutMapping("/files/{id}/content")
+    public ResponseEntity<ApiResponse<FileDto>> updateFileContent(
+            @PathVariable Long id,
+            @RequestBody FileContentRequest request,
+            Authentication authentication) {
+        
+        return ResponseEntity.ok(ApiResponse.success(fileService.updateFileContent(id, request.getContent(), authentication.getName())));
+    }
+
+    static class FileContentRequest {
+        private String content;
+        public String getContent() { return content; }
+        public void setContent(String content) { this.content = content; }
+    }
+
     @GetMapping("/files/{id}/content")
     public ResponseEntity<org.springframework.core.io.Resource> getFileContent(
             @PathVariable Long id,

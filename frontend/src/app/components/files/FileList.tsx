@@ -123,12 +123,23 @@ export default function FileList({ files, viewMode, onFileOpen, onFileAction }: 
                       style={{ background: file.thumbnailUrl ? undefined : thumbPalettes[i % thumbPalettes.length] }}
                     >
                       {file.thumbnailUrl ? (
-                        <img src={file.thumbnailUrl} alt={file.name} className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-14 h-14 rounded-2xl bg-white/70 backdrop-blur-sm flex items-center justify-center shadow-sm">
-                          <FileIcon type="file" mimeType={file.mimeType} size={28} />
-                        </div>
-                      )}
+                        <img 
+                          src={file.thumbnailUrl} 
+                          alt={file.name} 
+                          className="w-full h-full object-cover" 
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).parentElement?.classList.add('hide-image');
+                          }}
+                        />
+                      ) : null}
+                      <div className="w-14 h-14 rounded-2xl bg-white/70 backdrop-blur-sm flex items-center justify-center shadow-sm fallback-icon">
+                        <FileIcon type="file" mimeType={file.mimeType} size={28} />
+                      </div>
+                      <style>{`
+                        .hide-image img { display: none; }
+                        .hide-image .fallback-icon { display: flex !important; }
+                        div:not(.hide-image) > img + .fallback-icon { display: none; }
+                      `}</style>
                       {file.isFavorite && (
                         <span className="absolute top-1.5 left-1.5 w-6 h-6 rounded-full bg-white/90 flex items-center justify-center">
                           <Star size={12} className="text-yellow-500" fill="currentColor" />

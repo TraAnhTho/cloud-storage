@@ -67,6 +67,12 @@ export const deleteFile = async (fileId: string): Promise<void> => {
   if (!response.success) throw new Error(response.error || 'Failed to delete');
 };
 
+export const updateFileContent = async (fileId: string, content: string): Promise<FileItem> => {
+  const response: any = await axiosClient.put(`/files/${fileId}/content`, { content });
+  if (!response.success) throw new Error(response.error || 'Failed to save content');
+  return response.data;
+};
+
 // ==================== UPLOAD ====================
 
 export const uploadFiles = async (

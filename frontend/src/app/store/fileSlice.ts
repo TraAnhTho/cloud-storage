@@ -143,6 +143,17 @@ export const fetchFavoriteFiles = createAsyncThunk(
   }
 );
 
+/**
+ * Cập nhật nội dung tệp tin
+ */
+export const saveFileContent = createAsyncThunk(
+  'files/saveFileContent',
+  async ({ fileId, content }: { fileId: string; content: string }) => {
+    const file = await fileService.updateFileContent(fileId, content);
+    return file;
+  }
+);
+
 // ==================== SLICE ====================
 const fileSlice = createSlice({
   name: 'files',
@@ -263,6 +274,13 @@ const fileSlice = createSlice({
     builder.addCase(fetchFavoriteFiles.fulfilled, (state, action) => {
       state.isLoading = false;
       state.files = action.payload;
+    });
+
+    builder.addCase(saveFileContent.fulfilled, (state, action) => {
+      const index = state.files.findIndex(f => f.id === action.payload.id);
+      if (index !== -1) {
+        state.files[index] = action.payload;
+      }
     });
   },
 });

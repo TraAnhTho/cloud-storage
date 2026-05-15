@@ -8,4 +8,5 @@ import lombok.Data;
 public class UploadResultDto {
     private boolean success;
     private FileDto file;
+    private String message;
 }

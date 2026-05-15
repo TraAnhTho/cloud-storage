@@ -27,6 +27,7 @@ public class ShareServiceImpl implements ShareService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final FileService fileService;
+    private final com.vku.cloudstorage.service.AzureBlobService azureBlobService;
 
     @Override
     @Transactional
@@ -52,10 +53,21 @@ public class ShareServiceImpl implements ShareService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public FileDto accessSharedFile(String token, String password) {
         ShareLink shareLink = getValidShareLink(token, password);
 
         FileItem item = shareLink.getFileItem();
+        
+        String previewUrl = null;
+        String thumbnailUrl = null;
+        if (!item.isFolder() && item.getStoragePath() != null) {
+            previewUrl = azureBlobService.generateSasUrl(item.getStoragePath());
+            if (item.getMimeType() != null && item.getMimeType().startsWith("image/")) {
+                thumbnailUrl = previewUrl;
+            }
+        }
+
         return FileDto.builder()
                 .id(item.getId().toString())
                 .name(item.getName())
@@ -67,6 +79,8 @@ public class ShareServiceImpl implements ShareService {
                 .isStarred(item.isStarred())
                 .createdAt(item.getCreatedAt())
                 .updatedAt(item.getUpdatedAt())
+                .previewUrl(previewUrl)
+                .thumbnailUrl(thumbnailUrl)
                 .build();
     }
 

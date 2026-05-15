@@ -39,7 +39,7 @@ export default function CodeRenderer({ src, fileName }: CodeRendererProps) {
       py: 'python', java: 'java', c: 'c', cpp: 'cpp', cs: 'csharp',
       go: 'go', rs: 'rust', php: 'php', rb: 'ruby', sh: 'bash',
       xml: 'xml', yaml: 'yaml', yml: 'yaml', sql: 'sql',
-      properties: 'properties', xml: 'xml', txt: 'text', csv: 'csv'
+      properties: 'properties', 'txt': 'text', csv: 'csv'
     };
     return ext ? (map[ext] || 'text') : 'text';
   };

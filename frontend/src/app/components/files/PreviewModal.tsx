@@ -8,6 +8,11 @@ import "@cyntler/react-doc-viewer/dist/index.css";
 import CodeRenderer from './renderers/CodeRenderer';
 import ExcelRenderer from './renderers/ExcelRenderer';
 import ZipRenderer from './renderers/ZipRenderer';
+import FileEditor from './renderers/FileEditor';
+import { useAppDispatch } from '../../hooks/useRedux';
+import { saveFileContent } from '../../store/fileSlice';
+import { toast } from 'sonner';
+import { Edit, Save } from 'lucide-react';
 interface PreviewModalProps {
   file: FileItem;
   onClose: () => void;
@@ -53,7 +58,7 @@ function DocxRenderer({ src }: { src: string }) {
   }, [src]);
 
   return (
-    <div className="w-full h-full overflow-auto bg-gray-100 p-4 flex flex-col items-center">
+    <div className="w-full h-full overflow-auto bg-gray-200 p-4 flex flex-col items-center">
       {loading && (
         <div className="flex items-center justify-center h-full text-white">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white mr-3" />
@@ -63,11 +68,11 @@ function DocxRenderer({ src }: { src: string }) {
       {error && <div className="text-red-500 bg-red-100 p-4 rounded-lg">{error}</div>}
       <div 
         ref={containerRef} 
-        className="bg-white shadow-lg max-w-[850px] w-full"
+        className="bg-white shadow-2xl max-w-[850px] w-full rounded-sm"
         style={{ minHeight: '100%' }}
       />
       <style>{`
-        .docx-content { padding: 20px !important; }
+        .docx-content { padding: 40px !important; }
         .docx-wrapper { background: transparent !important; padding: 0 !important; }
       `}</style>
     </div>
@@ -298,16 +303,38 @@ export default function PreviewModal({ file, onClose, onDownload, onShare }: Pre
 
   const fileUrl = getPreviewUrl(file.id);
   const fileExtension = file.name.split('.').pop()?.toLowerCase() || '';
+  const effectiveSrc = file.previewUrl || fileUrl;
+
+  const [isEditing, setIsEditing] = useState(false);
+  const dispatch = useAppDispatch();
+
+  const editableExtensions = [
+    'txt', 'md', 'js', 'ts', 'jsx', 'tsx', 'html', 'css', 'json', 
+    'py', 'java', 'c', 'cpp', 'cs', 'go', 'rs', 'php', 'rb', 'sh', 
+    'xml', 'yaml', 'yml', 'sql', 'properties'
+  ];
+  const isEditable = editableExtensions.includes(fileExtension);
+
+  const handleSaveContent = async (content: string) => {
+    try {
+      await dispatch(saveFileContent({ fileId: file.id, content })).unwrap();
+      toast.success('Đã lưu nội dung tệp tin');
+      setIsEditing(false);
+    } catch (err: any) {
+      toast.error(err.message || 'Không thể lưu nội dung');
+    }
+  };
+
   const isPdf = file.mimeType === 'application/pdf' || fileExtension === 'pdf';
 
   const isExcelLocal = fileExtension === 'xls' || fileExtension === 'xlsx' || fileExtension === 'csv';
-  const isCodeLocal = ['txt', 'md', 'js', 'ts', 'jsx', 'tsx', 'html', 'css', 'json', 'py', 'java', 'c', 'cpp', 'cs', 'go', 'rs', 'php', 'rb', 'sh', 'xml', 'yaml', 'yml', 'sql', 'properties'].includes(fileExtension);
+  const isCodeLocal = editableExtensions.includes(fileExtension);
   const isZipLocal = ['zip', 'rar', 'tar', 'gz'].includes(fileExtension);
 
 
   const docs = [
     { 
-      uri: fileUrl, 
+      uri: file.previewUrl || fileUrl, 
       fileType: fileExtension === 'doc' ? 'docx' : fileExtension,
       fileName: file.name 
     }
@@ -325,6 +352,15 @@ export default function PreviewModal({ file, onClose, onDownload, onShare }: Pre
           </div>
         </div>
         <div className="flex items-center gap-2">
+          {isEditable && !isEditing && (
+            <button
+              onClick={() => setIsEditing(true)}
+              className="flex items-center gap-2 px-3 py-1.5 text-sm bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 rounded-lg transition-all border border-blue-500/20"
+            >
+              <Edit size={16} />
+              Chỉnh sửa
+            </button>
+          )}
           {onShare && (
             <button onClick={onShare} className="p-2 text-gray-300 hover:text-white hover:bg-white/10 rounded-lg transition-colors">
               <Share2 size={18} />
@@ -342,50 +378,57 @@ export default function PreviewModal({ file, onClose, onDownload, onShare }: Pre
       </div>
 
       {/* Content */}
-      <div className="flex-1 flex items-center justify-center overflow-hidden p-4" onClick={e => e.stopPropagation()}>
+      <div className={`flex-1 flex overflow-hidden ${(!isDocument || isExcelLocal || isCodeLocal) ? 'items-center justify-center p-4' : ''}`} onClick={e => e.stopPropagation()}>
         {isImage ? (
           <img
-            src={fileUrl}
+            src={effectiveSrc}
             alt={file.name}
             className="max-w-full max-h-full object-contain shadow-2xl"
           />
         ) : isVideo ? (
           <video 
-            src={fileUrl} 
+            src={effectiveSrc} 
             controls 
             className="max-w-full max-h-full outline-none rounded-lg shadow-2xl"
             autoPlay
             style={{ maxHeight: '85vh' }}
           />
         ) : isAudio ? (
-          <AudioPlayer src={fileUrl} fileName={file.name} />
+          <AudioPlayer src={effectiveSrc} fileName={file.name} />
         ) : isPdf ? (
           <iframe
-            src={`${fileUrl}#toolbar=0`}
-            className="w-full h-full bg-white rounded-lg"
+            src={`${effectiveSrc}#toolbar=0`}
+            className="w-full h-full bg-white rounded-lg shadow-2xl"
             title={file.name}
           />
         ) : fileExtension === 'docx' ? (
-          <DocxRenderer src={fileUrl} />
+          <DocxRenderer src={effectiveSrc} />
         ) : isExcelLocal ? (
-          <ExcelRenderer src={fileUrl} />
+          <ExcelRenderer src={effectiveSrc} />
+        ) : isEditing ? (
+          <FileEditor 
+            src={effectiveSrc} 
+            fileName={file.name} 
+            onSave={handleSaveContent}
+            onCancel={() => setIsEditing(false)}
+          />
         ) : isCodeLocal ? (
-          <CodeRenderer src={fileUrl} fileName={file.name} />
+          <CodeRenderer src={effectiveSrc} fileName={file.name} />
         ) : isZipLocal ? (
-          <ZipRenderer src={fileUrl} />
+          <ZipRenderer src={effectiveSrc} />
         ) : isDocument && !isExcelLocal && !isCodeLocal ? (
-          <div className="w-full h-full bg-white rounded-lg overflow-hidden">
-            <DocViewer 
-              documents={docs} 
-              pluginRenderers={DocViewerRenderers}
-              config={{
-                header: {
-                  disableHeader: true,
-                  disableFileName: true,
-                  retainURLParams: true
-                }
-              }}
-              style={{ width: '100%', height: '100%' }}
+          <div className="flex-1 w-full h-full bg-white flex flex-col">
+            {/* Warning if on localhost */}
+            {(fileUrl.includes('localhost') || fileUrl.includes('127.0.0.1')) && !file.previewUrl && (
+              <div className="bg-amber-50 border-b border-amber-200 p-2 text-amber-800 text-xs text-center font-medium">
+                Lưu ý: Xem trước tệp Office yêu cầu địa chỉ IP công khai. Trên localhost, vui lòng tải xuống để xem.
+              </div>
+            )}
+            <iframe
+              src={`https://view.officeapps.live.com/op/view.aspx?src=${encodeURIComponent(file.previewUrl || (window.location.origin + fileUrl))}`}
+              className="w-full h-full border-none"
+              title={file.name}
+              frameBorder="0"
             />
           </div>
         ) : (
