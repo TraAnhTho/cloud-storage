@@ -1,5 +1,5 @@
 import React from 'react';
-import { Camera, Video, Mic, FileText, Folder, ChevronRight } from 'lucide-react';
+import { Camera, Video, Mic, FileText, Folder, ChevronRight, FileArchive } from 'lucide-react';
 import { FileItem } from '../../api/fileService';
 
 interface QuickAccessProps {
@@ -57,6 +57,16 @@ export default function QuickAccess({ files, onCategoryClick }: QuickAccessProps
       bg: 'linear-gradient(135deg, #e8f0e3 0%, #d4e0ca 100%)',
       iconBg: 'linear-gradient(135deg, #7fae6b, #9cc688)',
       decor: 'radial-gradient(circle at 30% 70%, rgba(127,174,107,0.3) 0%, transparent 60%)',
+    },
+    {
+      key: 'zip',
+      label: '.zip',
+      sub: 'Ngày tải lên: 24 tháng 4, 2026',
+      icon: <FileArchive size={30} className="text-white" strokeWidth={2} />,
+      count: count(f => /\.(zip|rar|7z|tar|gz)$/i.test(f.name)),
+      bg: 'linear-gradient(135deg, #f2e0d0 0%, #dce5f0 100%)',
+      iconBg: 'linear-gradient(135deg, #a8c9e8, #c9a9d9)',
+      decor: 'radial-gradient(circle at 70% 30%, rgba(168,201,232,0.3) 0%, transparent 60%)',
     },
   ];
 

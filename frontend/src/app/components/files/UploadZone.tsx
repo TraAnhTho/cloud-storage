@@ -1,5 +1,7 @@
 import React, { useState, useCallback, useRef } from 'react';
 import { Upload, X, CheckCircle, AlertCircle, FileUp } from 'lucide-react';
+import { FileItem } from '../../api/fileService';
+import DuplicateConfirmDialog from './DuplicateConfirmDialog';
 
 interface UploadItem {
   file: File;
@@ -9,13 +11,18 @@ interface UploadItem {
 
 interface UploadZoneProps {
   onUpload: (files: File[]) => Promise<void>;
+  existingFiles?: FileItem[];
   children?: React.ReactNode;
 }
 
-export default function UploadZone({ onUpload, children }: UploadZoneProps) {
+export default function UploadZone({ onUpload, existingFiles = [], children }: UploadZoneProps) {
   const [isDragOver, setIsDragOver] = useState(false);
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [showPanel, setShowPanel] = useState(false);
+  const [duplicateInfo, setDuplicateInfo] = useState<{
+    duplicates: { file: File; existingName: string }[];
+    nonDuplicates: File[];
+  } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -30,8 +37,7 @@ export default function UploadZone({ onUpload, children }: UploadZoneProps) {
     }
   }, []);
 
-  const processFiles = useCallback(async (fileList: FileList | File[]) => {
-    const files = Array.from(fileList);
+  const doUpload = useCallback(async (files: File[]) => {
     if (files.length === 0) return;
 
     const items: UploadItem[] = files.map(f => ({ file: f, progress: 0, status: 'uploading' as const }));
@@ -40,11 +46,35 @@ export default function UploadZone({ onUpload, children }: UploadZoneProps) {
 
     try {
       await onUpload(files);
-      setUploads(prev => prev.map(u => files.includes(u.file) ? { ...u, progress: 100, status: 'done' as const } : u));
+      setUploads(prev =>
+        prev.map(u => files.includes(u.file) ? { ...u, progress: 100, status: 'done' as const } : u)
+      );
     } catch {
-      setUploads(prev => prev.map(u => files.includes(u.file) ? { ...u, status: 'error' as const } : u));
+      setUploads(prev =>
+        prev.map(u => files.includes(u.file) ? { ...u, status: 'error' as const } : u)
+      );
     }
   }, [onUpload]);
+
+  const processFiles = useCallback(async (fileList: FileList | File[]) => {
+    const files = Array.from(fileList);
+    if (files.length === 0) return;
+
+    // Kiểm tra trùng tên với file đã có trong Drive
+    const existingNames = new Set(existingFiles.filter(f => f.type === 'file').map(f => f.name.toLowerCase()));
+    const duplicates = files
+      .filter(f => existingNames.has(f.name.toLowerCase()))
+      .map(f => ({ file: f, existingName: f.name }));
+    const nonDuplicates = files.filter(f => !existingNames.has(f.name.toLowerCase()));
+
+    if (duplicates.length > 0) {
+      // Hiển thị dialog hỏi người dùng
+      setDuplicateInfo({ duplicates, nonDuplicates });
+    } else {
+      // Không có trùng → tải lên luôn
+      await doUpload(files);
+    }
+  }, [existingFiles, doUpload]);
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -55,6 +85,15 @@ export default function UploadZone({ onUpload, children }: UploadZoneProps) {
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) processFiles(e.target.files);
     e.target.value = '';
+  };
+
+  const handleDuplicateConfirm = async (filesToUpload: File[]) => {
+    setDuplicateInfo(null);
+    await doUpload(filesToUpload);
+  };
+
+  const handleDuplicateCancel = () => {
+    setDuplicateInfo(null);
   };
 
   const formatSize = (bytes: number) => {
@@ -88,6 +127,16 @@ export default function UploadZone({ onUpload, children }: UploadZoneProps) {
           <p className="text-lg text-[#6E88B0]">Thả tệp vào đây để tải lên</p>
           <p className="text-sm text-[#6E88B0]/70 mt-1">Hỗ trợ đa tệp tin</p>
         </div>
+      )}
+
+      {/* Duplicate confirm dialog */}
+      {duplicateInfo && (
+        <DuplicateConfirmDialog
+          duplicates={duplicateInfo.duplicates}
+          nonDuplicates={duplicateInfo.nonDuplicates}
+          onConfirm={handleDuplicateConfirm}
+          onCancel={handleDuplicateCancel}
+        />
       )}
 
       {/* Upload progress panel */}

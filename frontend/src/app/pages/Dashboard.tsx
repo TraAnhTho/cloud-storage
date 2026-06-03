@@ -18,7 +18,7 @@ import QuickAccess from '../components/files/QuickAccess';
 import CategoryFilesDialog from '../components/files/CategoryFilesDialog';
 import HeroBanner from '../components/layout/HeroBanner';
 
-type CategoryKey = 'images' | 'videos' | 'audio' | 'documents';
+type CategoryKey = 'images' | 'videos' | 'audio' | 'documents' | 'zip';
 
 export default function Dashboard() {
   const dispatch = useDispatch<AppDispatch>();
@@ -107,7 +107,7 @@ export default function Dashboard() {
   }, [dispatch, currentFolderId]);
 
   return (
-    <UploadZone onUpload={handleUpload}>
+    <UploadZone onUpload={handleUpload} existingFiles={files}>
       <div className="flex-1 p-6 overflow-auto" style={{ background: 'linear-gradient(135deg, #faf6f2 0%, #f0e8f4 50%, #e8eef6 100%)' }}>
         {/* Hero banner — only on root folder */}
         {folderStack.length === 1 && (

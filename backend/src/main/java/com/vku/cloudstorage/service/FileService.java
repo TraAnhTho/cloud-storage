@@ -22,4 +22,5 @@ public interface FileService {
     List<FileDto> getStarredFiles(String username);
     List<FileDto> getFavoriteFiles(String username);
     FileDto updateFileContent(Long fileId, String content, String username);
+    FileDto saveCompressedFileToDrive(byte[] compressedBytes, String outputFileName, String mimeType, String originalName, String username);
 }

@@ -25,10 +25,14 @@ export default function SharedFile() {
       setFile(data);
       setIsLocked(false);
     } catch (err: any) {
-      if (err.message?.includes('password') || err.response?.status === 401) {
+      const backendMessage = err.response?.data?.error || err.response?.data?.message || err.message || '';
+      if (backendMessage.toLowerCase().includes('password') || err.response?.status === 401 || err.response?.status === 403) {
         setIsLocked(true);
+        if (pass) {
+          toast.error('Mật khẩu không đúng!');
+        }
       } else {
-        setError(err.message || 'Không thể truy cập tệp này');
+        setError(backendMessage || 'Không thể truy cập tệp này');
       }
     } finally {
       setIsLoading(false);

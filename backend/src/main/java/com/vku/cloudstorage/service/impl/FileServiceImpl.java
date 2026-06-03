@@ -8,7 +8,10 @@ import com.vku.cloudstorage.repository.FileItemRepository;
 import com.vku.cloudstorage.repository.UserRepository;
 import com.vku.cloudstorage.service.FileService;
 import com.vku.cloudstorage.service.AzureBlobService;
+import com.vku.cloudstorage.service.FileCompressionService;
+import com.vku.cloudstorage.dto.response.CompressionResultDTO;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import net.coobird.thumbnailator.Thumbnails;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.springframework.stereotype.Service;
@@ -25,6 +28,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class FileServiceImpl implements FileService {
@@ -32,6 +36,7 @@ public class FileServiceImpl implements FileService {
     private final FileItemRepository fileRepository;
     private final UserRepository userRepository;
     private final AzureBlobService azureBlobService;
+    private final FileCompressionService fileCompressionService;
 
     @Override
     @Transactional
@@ -49,7 +54,7 @@ public class FileServiceImpl implements FileService {
                 }
 
                 // Check if file content already exists in DB
-                Optional<FileItem> existingFile = fileRepository.findByFileHash(hash);
+                Optional<FileItem> existingFile = fileRepository.findFirstByFileHash(hash);
                 String storagePath;
                 long size = file.getSize();
 
@@ -81,8 +86,7 @@ public class FileServiceImpl implements FileService {
                         .build());
 
             } catch (Exception e) {
-                System.err.println("Upload failed for file: " + file.getOriginalFilename());
-                e.printStackTrace();
+                log.error("Upload thất bại cho file: {}", file.getOriginalFilename(), e);
                 result.add(UploadResultDto.builder()
                         .success(false)
                         .message("Lỗi: " + e.getMessage())
@@ -127,6 +131,62 @@ public class FileServiceImpl implements FileService {
         }
 
         return newFileName;
+    }
+
+    private String savePhysicalFile(byte[] bytes, String outputFileName, String hash) throws IOException {
+        String extension = "";
+        int i = outputFileName.lastIndexOf('.');
+        if (i > 0) {
+            extension = outputFileName.substring(i);
+        }
+
+        String newFileName = hash + extension;
+
+        try (InputStream is = new ByteArrayInputStream(bytes)) {
+            azureBlobService.uploadFile(newFileName, is, bytes.length);
+        }
+
+        return newFileName;
+    }
+
+    @Override
+    @Transactional
+    public FileDto saveCompressedFileToDrive(byte[] compressedBytes, String outputFileName, String mimeType, String originalName, String email) {
+        User user = getUser(email);
+        
+        // Tính hash của file đã nén
+        String hash = DigestUtils.sha256Hex(compressedBytes);
+
+        // Kiểm tra xem file hash đã tồn tại chưa
+        Optional<FileItem> existingFile = fileRepository.findFirstByFileHash(hash);
+        String storagePath;
+
+        if (existingFile.isPresent()) {
+            storagePath = existingFile.get().getStoragePath();
+        } else {
+            try {
+                storagePath = savePhysicalFile(compressedBytes, outputFileName, hash);
+            } catch (IOException e) {
+                throw new RuntimeException("Lỗi khi lưu file nén lên Storage: " + e.getMessage());
+            }
+        }
+
+        // Xử lý trùng tên ở thư mục gốc (parentId = null)
+        String finalName = handleDuplicateName(outputFileName, null, user.getId());
+
+        FileItem fileItem = FileItem.builder()
+                .name(finalName)
+                .originalName(originalName)
+                .storagePath(storagePath)
+                .mimeType(mimeType)
+                .size((long) compressedBytes.length)
+                .fileHash(hash)
+                .isFolder(false)
+                .parent(null) // Thư mục gốc
+                .user(user)
+                .build();
+
+        return mapToDto(fileRepository.save(fileItem));
     }
 
     @Override

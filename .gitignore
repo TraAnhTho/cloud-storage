@@ -13,3 +13,9 @@ target/
 .vscode/
 *.iml
 .mvn/
+
+# Logs
+*.log
+
+# Sensitive files - DO NOT COMMIT
+backend/src/main/resources/application.properties

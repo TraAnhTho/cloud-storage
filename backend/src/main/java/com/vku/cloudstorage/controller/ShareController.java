@@ -34,7 +34,15 @@ public class ShareController {
 
     @PostMapping("/share/access")
     public ResponseEntity<ApiResponse<FileDto>> accessSharedFile(@RequestBody AccessRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(shareService.accessSharedFile(request.getToken(), request.getPassword())));
+        try {
+            FileDto fileDto = shareService.accessSharedFile(request.getToken(), request.getPassword());
+            return ResponseEntity.ok(ApiResponse.success(fileDto));
+        } catch (RuntimeException e) {
+            if (e.getMessage().contains("password")) {
+                return ResponseEntity.status(403).body(ApiResponse.error(e.getMessage()));
+            }
+            return ResponseEntity.status(400).body(ApiResponse.error(e.getMessage()));
+        }
     }
 
     @GetMapping("/share/download")

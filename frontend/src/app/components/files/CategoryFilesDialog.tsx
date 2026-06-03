@@ -1,11 +1,11 @@
 import React from 'react';
-import { X, Camera, Video, Mic, FileText, Eye, Download, Share2 } from 'lucide-react';
+import { X, Camera, Video, Mic, FileText, Eye, Download, Share2, FileArchive } from 'lucide-react';
 import { FileItem } from '../../api/fileService';
 import { formatFileSize, formatDate } from '../../utils/fileUtils';
 import FileIcon from './FileIcon';
 
 interface CategoryFilesDialogProps {
-  category: 'images' | 'videos' | 'audio' | 'documents';
+  category: 'images' | 'videos' | 'audio' | 'documents' | 'zip';
   files: FileItem[];
   onClose: () => void;
   onPreview: (file: FileItem) => void;
@@ -41,6 +41,13 @@ const META = {
     iconBg: 'linear-gradient(135deg, #7fae6b, #9cc688)',
     headerBg: 'linear-gradient(120deg, #e8f0e3 0%, #d4e0ca 100%)',
     test: (n: string) => /\.(pdf|docx?|xlsx?|pptx?|txt|md|csv)$/i.test(n),
+  },
+  zip: {
+    label: '.zip',
+    icon: <FileArchive size={20} className="text-white" />,
+    iconBg: 'linear-gradient(135deg, #a8c9e8, #c9a9d9)',
+    headerBg: 'linear-gradient(120deg, #f2e0d0 0%, #dce5f0 100%)',
+    test: (n: string) => /\.(zip|rar|7z|tar|gz)$/i.test(n),
   },
 } as const;
 
